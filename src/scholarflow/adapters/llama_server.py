@@ -4,7 +4,9 @@ The flags are tuned for a weak CPU-only machine (measured, see docs/04); GPU off
 through `extra_args`.
 """
 
+import os
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -12,6 +14,13 @@ from pathlib import Path
 import httpx
 
 from scholarflow.config import require_ram_mb
+
+
+def low_priority() -> dict:
+    """Popen kwargs that start the child below normal priority (nice 10 / BELOW_NORMAL)."""
+    if sys.platform == "win32":
+        return {"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS}
+    return {"preexec_fn": lambda: os.nice(10)}
 
 
 class LlamaServer:
@@ -60,7 +69,10 @@ class LlamaServer:
         # log to a file: an unread PIPE fills up and blocks the server
         self.log = tempfile.NamedTemporaryFile("w+", prefix="llama-server-", suffix=".log")
         try:
-            self.proc = subprocess.Popen(self.cmd, stdout=self.log, stderr=subprocess.STDOUT)
+            # low priority: the reader UI gets the CPU first when it needs it (scrolling, PDF render)
+            self.proc = subprocess.Popen(
+                self.cmd, stdout=self.log, stderr=subprocess.STDOUT, **low_priority()
+            )
             deadline = time.time() + 300
             while time.time() < deadline:
                 if self.proc.poll() is not None:
