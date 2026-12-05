@@ -243,13 +243,22 @@ class PdfParser:
         # publisher URLs). Count pages, so repeated labels on one page do not qualify.
         marginal = Counter()
         for page, groups in zip(doc, page_groups, strict=True):
-            marginal.update({ln.plain.strip() for g in groups for ln in g
-                             if ln.y1 < 0.08 * page.rect.height or ln.y0 > 0.91 * page.rect.height})
+            marginal.update(
+                {
+                    ln.plain.strip()
+                    for g in groups
+                    for ln in g
+                    if ln.y1 < 0.08 * page.rect.height or ln.y0 > 0.91 * page.rect.height
+                }
+            )
         for page, groups in zip(doc, page_groups, strict=True):
             for group in groups:
-                removed = [ln for ln in group
-                           if (ln.y1 < 0.08 * page.rect.height or ln.y0 > 0.91 * page.rect.height)
-                           and marginal[ln.plain.strip()] >= 3]
+                removed = [
+                    ln
+                    for ln in group
+                    if (ln.y1 < 0.08 * page.rect.height or ln.y0 > 0.91 * page.rect.height)
+                    and marginal[ln.plain.strip()] >= 3
+                ]
                 if not removed:
                     continue
                 furniture[page.number].extend(removed)
@@ -266,7 +275,9 @@ class PdfParser:
         paras: list[Para] = []
         for i, groups in enumerate(page_groups):
             page = doc[i]
-            self._native = page.get_text("dict", flags=pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES)["blocks"]
+            self._native = page.get_text(
+                "dict", flags=pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES
+            )["blocks"]
             self._vectors = None
             ps = [p for lines in self._graphics(page, self._figures(page, groups))
                   for p in self._paragraphs(i, lines, page.rect)]  # fmt: skip
@@ -322,16 +333,31 @@ class PdfParser:
                 lines.append(Line([c], c.base, c.size))
         # Full-size accents and operator limits can have their own baseline.
         # Attach short math-only rows to the overlapping expression, not a new crop.
-        fragments = [ln for ln in lines if len(ln.chars) <= 3 and all(
-            _math_font(c.font) or c.font in ADVENT_MATH for c in ln.chars)]
+        fragments = [
+            ln
+            for ln in lines
+            if len(ln.chars) <= 3
+            and all(_math_font(c.font) or c.font in ADVENT_MATH for c in ln.chars)
+        ]
         for fragment in fragments:
-            near = [ln for ln in lines if ln is not fragment and len(ln.chars) >= 5
-                    and abs(ln.base - fragment.base) < self.body
-                    and any(abs((c.x0 + c.x1) / 2 - (f.x0 + f.x1) / 2) < self.body
-                            for c in ln.chars for f in fragment.chars)]
+            near = [
+                ln
+                for ln in lines
+                if ln is not fragment
+                and len(ln.chars) >= 5
+                and abs(ln.base - fragment.base) < self.body
+                and any(
+                    abs((c.x0 + c.x1) / 2 - (f.x0 + f.x1) / 2) < self.body
+                    for c in ln.chars
+                    for f in fragment.chars
+                )
+            ]
             if near:
                 target = min(near, key=lambda ln: abs(ln.base - fragment.base))
-                words = re.findall(r"[A-Za-z]{2,}", "".join(c.c if not _math_font(c.font) else " " for c in target.chars))
+                words = re.findall(
+                    r"[A-Za-z]{2,}",
+                    "".join(c.c if not _math_font(c.font) else " " for c in target.chars),
+                )
                 if all(w in OPERATORS or w in {"argmax", "argmin"} for w in words):
                     target.role = "display"
                 target.chars.extend(fragment.chars)
@@ -363,13 +389,16 @@ class PdfParser:
             ink = [c for c in ln.chars if not c.c.isspace()]
             if not ink:
                 continue
-            ordinary = [c for c in ink if not c.font.startswith("CMEX") and c.c not in "()[]{}"] or ink
+            ordinary = [
+                c for c in ink if not c.font.startswith("CMEX") and c.c not in "()[]{}"
+            ] or ink
             top = 0.8 * statistics.median(c.size for c in ordinary)
             ln.size = statistics.median(c.size for c in ordinary if c.size >= top)
             if ln.size < 0.85 * self.body:
                 largest = max(c.size for c in ordinary)
-                if (ln.size < 0.8 * largest <= 1.2 * self.body
-                    and any(_math_font(c.font) or c.c in GREEK for c in ink)):
+                if ln.size < 0.8 * largest <= 1.2 * self.body and any(
+                    _math_font(c.font) or c.c in GREEK for c in ink
+                ):
                     # Roman subscript words can outnumber their full-size math bases.
                     # They must not become the reference baseline/size of the line.
                     ln.size = statistics.median(c.size for c in ordinary if c.size >= 0.8 * largest)
@@ -396,8 +425,10 @@ class PdfParser:
                 if fraction_bars is None:
                     fraction_bars = [
                         (min(a[0], b[0]), max(a[0], b[0]), a[1])
-                        for path in page.get_cdrawings() if path["type"] in ("s", "fs")
-                        for item in path["items"] if item[0] == "l"
+                        for path in page.get_cdrawings()
+                        if path["type"] in ("s", "fs")
+                        for item in path["items"]
+                        if item[0] == "l"
                         for a, b in [(item[1], item[2])]
                         if abs(a[1] - b[1]) < 0.1 and 0 < abs(a[0] - b[0]) < 4 * self.body
                     ]
@@ -408,13 +439,20 @@ class PdfParser:
                 continue
             prose = "".join(c.c if c.kind == "T" else " " for c in ln.chars)
             words = re.findall(r"[^\W\d_]{2,}", prose)
-            if words or not (any(c.kind == "M" or c.c in "=≈≃" for c in ln.chars)
-                             or re.fullmatch(r"[\d\s.,()+−-]+", ln.plain)):
+            if words or not (
+                any(c.kind == "M" or c.c in "=≈≃" for c in ln.chars)
+                or re.fullmatch(r"[\d\s.,()+−-]+", ln.plain)
+            ):
                 continue
-            if any(other.role == "display" and abs(other.base - ln.base) < 1.5 * self.body
-                   and min(other.x1, ln.x1) > max(other.x0, ln.x0) - (
-                       8 * self.body if any(c.c in "=≈≃" for c in ln.chars) else 0)
-                   for other in out[max(0, i - 2):i + 3] if other is not ln):
+            if any(
+                other.role == "display"
+                and abs(other.base - ln.base) < 1.5 * self.body
+                and min(other.x1, ln.x1)
+                > max(other.x0, ln.x0)
+                - (8 * self.body if any(c.c in "=≈≃" for c in ln.chars) else 0)
+                for other in out[max(0, i - 2) : i + 3]
+                if other is not ln
+            ):
                 ln.role = "display"
         for i, ln in enumerate(out):
             if ln.role == "display":
@@ -428,7 +466,9 @@ class PdfParser:
                             break
                         candidates.append(out[j])
                         j += step
-                ln.alignment = next((c.x0 for row in candidates for c in row.chars if c.c in "=≈≃"), None)
+                ln.alignment = next(
+                    (c.x0 for row in candidates for c in row.chars if c.c in "=≈≃"), None
+                )
             ln.segs = _segments(ln, page, rect)
         return out
 
@@ -464,11 +504,15 @@ class PdfParser:
         ):
             for c in ln.chars:
                 c.kind = "M"
-        for match in re.finditer(r"\b(?:argmax|argmin|" + "|".join(sorted(OPERATORS)) + r")\b", ln.plain):
-            before = next((c for c in reversed(ln.chars[:match.start()]) if not c.c.isspace()), None)
-            after = next((c for c in ln.chars[match.end():] if not c.c.isspace()), None)
+        for match in re.finditer(
+            r"\b(?:argmax|argmin|" + "|".join(sorted(OPERATORS)) + r")\b", ln.plain
+        ):
+            before = next(
+                (c for c in reversed(ln.chars[: match.start()]) if not c.c.isspace()), None
+            )
+            after = next((c for c in ln.chars[match.end() :] if not c.c.isspace()), None)
             if any(c and c.kind == "M" for c in (before, after)):
-                for c in ln.chars[match.start():match.end()]:
+                for c in ln.chars[match.start() : match.end()]:
                     c.kind = "M"
         # Delimiters in a text font still belong to the enclosed math expression.
         stack = []
@@ -479,7 +523,7 @@ class PdfParser:
                 if not stack:
                     continue
                 start = stack.pop()
-                enclosed = ln.chars[start:i + 1]
+                enclosed = ln.chars[start : i + 1]
                 prose = "".join(c.c if c.kind == "T" else " " for c in enclosed)
                 if any(c.kind == "M" for c in enclosed) and not re.search(r"[A-Za-z]{2,}", prose):
                     for c in enclosed:
@@ -490,8 +534,12 @@ class PdfParser:
         counted = ink[: len(ink) - len(tail.group(0))] if tail else ink  # ignore "(6.56)"
         # Explanatory notes at the right of a display do not turn it into prose.
         for i, ch in enumerate(counted):
-            if (i and ch.c == "(" and ch.x0 - counted[i - 1].x1 > 2 * self.body
-                and sum(c.kind == "M" for c in counted[:i]) >= 0.6 * i):
+            if (
+                i
+                and ch.c == "("
+                and ch.x0 - counted[i - 1].x1 > 2 * self.body
+                and sum(c.kind == "M" for c in counted[:i]) >= 0.6 * i
+            ):
                 counted = counted[:i]
                 break
         n = max(len(counted), 1)
@@ -506,10 +554,16 @@ class PdfParser:
         if code >= 0.7:
             ln.role = "code"
         elif (math >= 0.6 and len(counted) > 0) or (
-            math >= 0.15 and len(counted) < 80 and any(c.c in "=≈≃" for c in counted)
-            and any(c.c == "(" and c.x0 - ink[i - 1].x1 > 2 * self.body
-                    and re.fullmatch(r"\(\d+(?:\.\d+)*\)", "".join(ch.c for ch in ink[i:]))
-                    for i, c in enumerate(ink) if i)
+            math >= 0.15
+            and len(counted) < 80
+            and any(c.c in "=≈≃" for c in counted)
+            and any(
+                c.c == "("
+                and c.x0 - ink[i - 1].x1 > 2 * self.body
+                and re.fullmatch(r"\(\d+(?:\.\d+)*\)", "".join(ch.c for ch in ink[i:]))
+                for i, c in enumerate(ink)
+                if i
+            )
         ):
             ln.role = "display"
         elif (
@@ -560,12 +614,19 @@ class PdfParser:
         prev = para.last
         gap = ln.base - prev.base
         if para.kind is BlockKind.DISPLAY_MATH:
-            aligned = (prev.alignment is not None and ln.alignment is not None
-                       and abs(prev.alignment - ln.alignment) < self.body)
+            aligned = (
+                prev.alignment is not None
+                and ln.alignment is not None
+                and abs(prev.alignment - ln.alignment) < self.body
+            )
             continuation = ln.plain.lstrip().startswith(("=", "≈", "≃"))
             numbered = bool(re.search(r"\(\d+(?:\.\d+)*\)\s*$", ln.plain))
-            return (0 < gap < 3 * self.spacing and (aligned or continuation or numbered)
-                    or abs(gap) < 3 * self.spacing and ln.y0 - prev.y1 < 0.6 * self.body)
+            return (
+                0 < gap < 3 * self.spacing
+                and (aligned or continuation or numbered)
+                or abs(gap) < 3 * self.spacing
+                and ln.y0 - prev.y1 < 0.6 * self.body
+            )
         if para.kind is BlockKind.HEADING:
             return gap < 1.6 * self.spacing and abs(ln.size - prev.size) < 0.5
         if para.kind is BlockKind.CODE:
@@ -598,7 +659,9 @@ class PdfParser:
         return ok
 
     def _figures(self, page: pymupdf.Page, groups: list[list[Line]]) -> list[list[Line | Para]]:
-        if not any(re.search(r"(?i:figure|fig\.)\s+\d", ln.plain) for group in groups for ln in group):
+        if not any(
+            re.search(r"(?i:figure|fig\.)\s+\d", ln.plain) for group in groups for ln in group
+        ):
             return groups
         # Find captions in native lines before visual-baseline merging: a wrapped
         # body paragraph can share a baseline with a caption in the adjacent lane.
@@ -617,11 +680,16 @@ class PdfParser:
                 ):
                     adjacent = adjacent_lines[adjacent_index]
                     r = pymupdf.Rect(adjacent["bbox"])
-                    if (abs(r.y0 - box.y0) < 0.4 * self.body and 0 <= r.x0 - box.x1 < 2 * self.body
+                    if (
+                        abs(r.y0 - box.y0) < 0.4 * self.body
+                        and 0 <= r.x0 - box.x1 < 2 * self.body
                         and abs(adjacent["spans"][0]["size"] - item["spans"][0]["size"]) < 0.5
-                        and not CAPTION_RE.match("".join(s["text"] for s in adjacent["spans"]).strip())):
+                        and not CAPTION_RE.match(
+                            "".join(s["text"] for s in adjacent["spans"]).strip()
+                        )
+                    ):
                         box |= r
-                        for tail in adjacent_lines[adjacent_index + 1:]:
+                        for tail in adjacent_lines[adjacent_index + 1 :]:
                             tail_rect = pymupdf.Rect(tail["bbox"])
                             if tail_rect.y0 >= r.y0 and _same_column(tail_rect, r):
                                 box |= tail_rect
@@ -664,11 +732,21 @@ class PdfParser:
                 group[:] = sorted([*remaining, isolated[0]], key=lambda item: (item.base, item.x0))
         captions = [ln for group in groups for ln in group if CAPTION_RE.match(ln.plain.strip())]
         bounds = page.rect * page.derotation_matrix
-        vectors = self._vectors if self._vectors is not None else _vector_regions(page, bounds, [
-            pymupdf.Rect(ln["bbox"]) for block in self._native for ln in block.get("lines", [])
-            if len("".join(s["text"] for s in ln["spans"]).split()) >= 7
-            and ln["bbox"][2] - ln["bbox"][0] > 10 * self.body
-        ])
+        vectors = (
+            self._vectors
+            if self._vectors is not None
+            else _vector_regions(
+                page,
+                bounds,
+                [
+                    pymupdf.Rect(ln["bbox"])
+                    for block in self._native
+                    for ln in block.get("lines", [])
+                    if len("".join(s["text"] for s in ln["spans"]).split()) >= 7
+                    and ln["bbox"][2] - ln["bbox"][0] > 10 * self.body
+                ],
+            )
+        )
         self._vectors = vectors
         images = [pymupdf.Rect(info["bbox"]) & bounds for info in page.get_image_info()]
         # Native text lines retain vertical labels and keep side-by-side text separate.
@@ -832,7 +910,9 @@ class PdfParser:
             out.append(lines)
         return out
 
-    def _graphics(self, page: pymupdf.Page, groups: list[list[Line | Para]]) -> list[list[Line | Para]]:
+    def _graphics(
+        self, page: pymupdf.Page, groups: list[list[Line | Para]]
+    ) -> list[list[Line | Para]]:
         """Recognize uncaptioned illustrations and aligned cells before paragraph joining.
 
         Native lines preserve cells and side prose that share a visual baseline. A
@@ -843,48 +923,83 @@ class PdfParser:
         native = self._native
         cells = []
         for block in native:
-            for line in block.get('lines', []):
-                spans = line['spans']
-                value = ''.join(s['text'] for s in spans).strip()
+            for line in block.get("lines", []):
+                spans = line["spans"]
+                value = "".join(s["text"] for s in spans).strip()
                 if value:
-                    cells.append((pymupdf.Rect(line['bbox']), value, spans))
-        existing = [pymupdf.Rect(p.rect) for g in groups for p in g if isinstance(p, Para) and p.kind is BlockKind.FIGURE]
+                    cells.append((pymupdf.Rect(line["bbox"]), value, spans))
+        existing = [
+            pymupdf.Rect(p.rect)
+            for g in groups
+            for p in g
+            if isinstance(p, Para) and p.kind is BlockKind.FIGURE
+        ]
 
         def prose(cell):
             r, value, spans = cell
-            return (len(value.split()) >= 7 and r.width > 10 * self.body
-                    and not CAPTION_RE.match(value))
+            return (
+                len(value.split()) >= 7 and r.width > 10 * self.body and not CAPTION_RE.match(value)
+            )
 
         regions = []
-        vectors = self._vectors if self._vectors is not None else _vector_regions(page, bounds, [
-            pymupdf.Rect(ln["bbox"]) for block in self._native for ln in block.get("lines", [])
-            if len("".join(s["text"] for s in ln["spans"]).split()) >= 7
-            and ln["bbox"][2] - ln["bbox"][0] > 10 * self.body
-        ])
+        vectors = (
+            self._vectors
+            if self._vectors is not None
+            else _vector_regions(
+                page,
+                bounds,
+                [
+                    pymupdf.Rect(ln["bbox"])
+                    for block in self._native
+                    for ln in block.get("lines", [])
+                    if len("".join(s["text"] for s in ln["spans"]).split()) >= 7
+                    and ln["bbox"][2] - ln["bbox"][0] > 10 * self.body
+                ],
+            )
+        )
         self._vectors = vectors
-        images = [pymupdf.Rect(i['bbox']) & bounds for i in page.get_image_info()]
+        images = [pymupdf.Rect(i["bbox"]) & bounds for i in page.get_image_info()]
         for r in [*vectors, *images]:
-            if (r.width < 2 * self.body or r.height < 1.2 * self.body
+            if (
+                r.width < 2 * self.body
+                or r.height < 1.2 * self.body
                 or r.get_area() > 0.65 * bounds.get_area()
-                or any(e.contains(_center(r)) for e in existing)):
+                or any(e.contains(_center(r)) for e in existing)
+            ):
                 continue
             inside = [c for c in cells if r.contains(_center(c[0]))]
             if any(prose(c) for c in inside):
                 continue
             raster = any(r == im for im in images)
             near = r + (-self.body, -self.body, self.body, self.body)
-            adjacent = not raster and not inside and any(
-                near.intersects(c[0]) and (c[0].width < 6 * self.body or near.contains(_center(c[0])))
-                and not prose(c) and not CAPTION_RE.match(c[1]) for c in cells)
+            adjacent = (
+                not raster
+                and not inside
+                and any(
+                    near.intersects(c[0])
+                    and (c[0].width < 6 * self.body or near.contains(_center(c[0])))
+                    and not prose(c)
+                    and not CAPTION_RE.match(c[1])
+                    for c in cells
+                )
+            )
             if not raster and not inside and not adjacent:
                 # A nearby caption can anchor a drawing without internal labels.
-                if not any(CAPTION_RE.match(v) and _same_column(r, cr)
-                           and 0 <= r.y0 - cr.y1 < 3 * self.body for cr, v, _ in cells):
+                if not any(
+                    CAPTION_RE.match(v)
+                    and _same_column(r, cr)
+                    and 0 <= r.y0 - cr.y1 < 3 * self.body
+                    for cr, v, _ in cells
+                ):
                     continue
             crop = pymupdf.Rect(r)
             for cr, value, spans in cells:
-                if (near.intersects(cr) and (cr.width < 6 * self.body or near.contains(_center(cr)))
-                    and not prose((cr, value, spans)) and not CAPTION_RE.match(value)):
+                if (
+                    near.intersects(cr)
+                    and (cr.width < 6 * self.body or near.contains(_center(cr)))
+                    and not prose((cr, value, spans))
+                    and not CAPTION_RE.match(value)
+                ):
                     crop |= cr
             regions.append(crop)
 
@@ -896,6 +1011,7 @@ class PdfParser:
             else:
                 rows.append([cell])
         run = []
+
         def flush():
             if len(run) >= 3:
                 r = pymupdf.Rect(run[0][0][0])
@@ -905,17 +1021,26 @@ class PdfParser:
                 if not any(e.intersects(r) for e in [*existing, *regions]):
                     regions.append(r)
             run.clear()
+
         for row in rows:
             mathematical = any(
-                re.search(r"[=≈≃]", value) and any(_math_font(s['font']) or 'Italic' in s['font'] for s in spans)
+                re.search(r"[=≈≃]", value)
+                and any(_math_font(s["font"]) or "Italic" in s["font"] for s in spans)
                 for _, value, spans in row
             )
-            short = not mathematical and len(row) >= 3 and all(len(v.split()) <= 5 and not re.search(r'[.!?]$', v) for _, v, _ in row)
-            fonts = [s['font'] for _, _, spans in row for s in spans if s['text'].strip()]
+            short = (
+                not mathematical
+                and len(row) >= 3
+                and all(len(v.split()) <= 5 and not re.search(r"[.!?]$", v) for _, v, _ in row)
+            )
+            fonts = [s["font"] for _, _, spans in row for s in spans if s["text"].strip()]
             # code lines are monospace throughout; a monospace row with math cells is a table
             mono = bool(fonts) and all(_code_font(f) for f in fonts)
-            aligned = not run or (row[0][0].y0 - run[-1][0][0].y0 < 2.8 * self.spacing
-                                  and sum(any(abs(c[0].x0 - old[0].x0) < self.body for old in run[-1]) for c in row) >= 3)
+            aligned = not run or (
+                row[0][0].y0 - run[-1][0][0].y0 < 2.8 * self.spacing
+                and sum(any(abs(c[0].x0 - old[0].x0) < self.body for old in run[-1]) for c in row)
+                >= 3
+            )
             if not short or mono or not aligned:
                 flush()
             if short and not mono:
@@ -931,8 +1056,11 @@ class PdfParser:
                 overlap = min(r.y1, other.y1) - max(r.y0, other.y0)
                 gap = max(r.x0, other.x0) - min(r.x1, other.x1)
                 union = r | other
-                if (0 <= gap < 3 * self.body and overlap > 0.5 * min(r.height, other.height)
-                    and not any(prose(c) and union.contains(_center(c[0])) for c in cells)):
+                if (
+                    0 <= gap < 3 * self.body
+                    and overlap > 0.5 * min(r.height, other.height)
+                    and not any(prose(c) and union.contains(_center(c[0])) for c in cells)
+                ):
                     regions[j] = union
                     regions.pop(i)
                     break
@@ -946,8 +1074,18 @@ class PdfParser:
                 if isinstance(item, Para):
                     result.append(item)
                     continue
-                removed = [k for k, r in enumerate(regions) if any(r.contains(_center((c.x0,c.y0,c.x1,c.y1))) for c in item.chars)]
-                rest = [c for c in item.chars if not any(regions[k].contains(_center((c.x0,c.y0,c.x1,c.y1))) for k in removed)]
+                removed = [
+                    k
+                    for k, r in enumerate(regions)
+                    if any(r.contains(_center((c.x0, c.y0, c.x1, c.y1))) for c in item.chars)
+                ]
+                rest = [
+                    c
+                    for c in item.chars
+                    if not any(
+                        regions[k].contains(_center((c.x0, c.y0, c.x1, c.y1))) for k in removed
+                    )
+                ]
                 for k in removed:
                     if k not in emitted:
                         result.append(Para(BlockKind.FIGURE, page.number, list(regions[k]), []))
@@ -959,10 +1097,32 @@ class PdfParser:
         for k, r in enumerate(regions):
             if k in emitted:
                 continue
-            group = next((g for g in out if any(_same_column(r, pymupdf.Rect(i.rect) if isinstance(i, Para) else pymupdf.Rect(i.x0,i.y0,i.x1,i.y1)) for i in g)), out[0] if out else None)
+            group = next(
+                (
+                    g
+                    for g in out
+                    if any(
+                        _same_column(
+                            r,
+                            pymupdf.Rect(i.rect)
+                            if isinstance(i, Para)
+                            else pymupdf.Rect(i.x0, i.y0, i.x1, i.y1),
+                        )
+                        for i in g
+                    )
+                ),
+                out[0] if out else None,
+            )
             if group is not None:
-                pos = next((j for j,i in enumerate(group) if (i.rect[1] if isinstance(i,Para) else i.y0) > r.y0),len(group))
-                group.insert(pos, Para(BlockKind.FIGURE,page.number,list(r),[]))
+                pos = next(
+                    (
+                        j
+                        for j, i in enumerate(group)
+                        if (i.rect[1] if isinstance(i, Para) else i.y0) > r.y0
+                    ),
+                    len(group),
+                )
+                group.insert(pos, Para(BlockKind.FIGURE, page.number, list(r), []))
         return out
 
     def _join_pages(self, paras: list[Para]) -> list[Para]:
@@ -983,13 +1143,22 @@ class PdfParser:
                 flow = (same_page and (same_lane or b.base < a.base)) or p.page == prev.page + 1
                 continuation = _first_char(p.segs).islower() or (
                     b.x0 <= (prev.body_x if prev.body_x >= 0 else a.x0) + 2
-                    and same_lane and not _first_char(p.segs).isdigit()
-                    and (not same_page or b.base < a.base or b.base - a.base < 1.6 * self.spacing
-                         or out[-1] is not prev)
+                    and same_lane
+                    and not _first_char(p.segs).isdigit()
+                    and (
+                        not same_page
+                        or b.base < a.base
+                        or b.base - a.base < 1.6 * self.spacing
+                        or out[-1] is not prev
+                    )
                 )
-                if (flow and continuation and _last_char(prev.segs) not in ".?!:"
+                if (
+                    flow
+                    and continuation
+                    and _last_char(prev.segs) not in ".?!:"
                     and not p.first.plain.lstrip().startswith(BULLET)
-                    and abs(a.size - b.size) <= 0.12 * a.size):
+                    and abs(a.size - b.size) <= 0.12 * a.size
+                ):
                     prev.segs = _join(prev.segs, p.segs, self.hyphenated, BlockKind.TEXT)
                     if same_page:
                         prev.rect = _union(prev.rect, p.rect)
@@ -1025,7 +1194,9 @@ def _cluster_regions(rects: list[pymupdf.Rect], gap: float) -> list[pymupdf.Rect
     return sorted(regions, key=lambda r: r.y1)
 
 
-def _vector_regions(page: pymupdf.Page, bounds: pymupdf.Rect, prose: list[pymupdf.Rect] = ()) -> list[pymupdf.Rect]:
+def _vector_regions(
+    page: pymupdf.Page, bounds: pymupdf.Rect, prose: list[pymupdf.Rect] = ()
+) -> list[pymupdf.Rect]:
     paths = []
     min_prose_width = min((r.width for r in prose), default=bounds.width)
     clips: list[tuple[int, pymupdf.Rect]] = []
@@ -1038,7 +1209,9 @@ def _vector_regions(page: pymupdf.Page, bounds: pymupdf.Rect, prose: list[pymupd
             clips.append((level, clip & drawing["scissor"]))
         elif drawing["type"] in {"s", "f", "fs"}:
             # White fills with no stroke are invisible (page-number backgrounds, masks).
-            if drawing.get("color") is None and all(v > 0.97 for v in (drawing.get("fill") or (0,))):
+            if drawing.get("color") is None and all(
+                v > 0.97 for v in (drawing.get("fill") or (0,))
+            ):
                 continue
             half = (drawing["width"] or 0) / 2
             r = (drawing["rect"] + (-half, -half, half, half)) & clip
@@ -1284,7 +1457,10 @@ def _attach_prose_markers(chars: list[Ch]) -> None:
         after = re.match(r"[A-Za-z]{2,}", plain[match.end() :].lstrip())
         if before:
             k = len(plain[: match.start()].rstrip()) - 1
-        elif after and not (match.start() and (plain[match.start() - 1].isalpha() or plain[match.start() - 1] in ")]}")):
+        elif after and not (
+            match.start()
+            and (plain[match.start() - 1].isalpha() or plain[match.start() - 1] in ")]}")
+        ):
             k = match.end() + len(plain[match.end() :]) - len(plain[match.end() :].lstrip())
         else:
             continue
@@ -1363,10 +1539,15 @@ def _chars(page: pymupdf.Page, seen: dict | None = None) -> list[Ch]:
     fixes = _page_fixes(page, {} if seen is None else seen)
     out = []
     unknown = set()
-    precise = any(font.startswith("CMEX") or any(k.startswith("\0") for k in mapping) for font, mapping in fixes.items())
+    precise = any(
+        font.startswith("CMEX") or any(k.startswith("\0") for k in mapping)
+        for font, mapping in fixes.items()
+    )
     if precise:
         flags |= pymupdf.TEXT_ACCURATE_BBOXES
-        unknown = {tuple(ch[2]) for span in page.get_texttrace() for ch in span["chars"] if ch[0] == 65533}
+        unknown = {
+            tuple(ch[2]) for span in page.get_texttrace() for ch in span["chars"] if ch[0] == 65533
+        }
     for b in page.get_text("rawdict", flags=flags)["blocks"]:
         for ln in b.get("lines", []):
             if ln["dir"] != (1.0, 0.0):
@@ -1726,7 +1907,7 @@ def _resolve_neutrals(chars: list[Ch]) -> None:
                 operator = r"\s*"
             operand = re.match(operator + r"\d+(?:\.\d+)?", tail)
             if operand:
-                for c in chars[i:i + operand.end()]:
+                for c in chars[i : i + operand.end()]:
                     c.kind = "M"
                 i += operand.end()
         for c in chars[i:j]:
@@ -1768,7 +1949,7 @@ def _segments(ln: Line, page: pymupdf.Page, bounds: pymupdf.Rect) -> list[Segmen
                     or not latex
                     or any(ch.fraction == "" for ch in core)
                     or latex.count(r"\frac{") > sum(bool(ch.fraction) for ch in core)
-                    or any(token in latex for token in ( r"\surd", "{}^", "{}_"))
+                    or any(token in latex for token in (r"\surd", "{}^", "{}_"))
                     or any(
                         not ch.c.isspace()
                         and (

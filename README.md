@@ -1,74 +1,81 @@
 # ScholarFlow
 
-Mở sách kỹ thuật tiếng Anh và **đọc ngay bằng tiếng Việt**: offline, miễn phí, chỉ cần CPU, không vỡ công thức, thuật ngữ đúng ngữ cảnh.
+Mở sách kỹ thuật tiếng Anh và **đọc ngay bằng tiếng Việt**. App chạy trên máy bạn, dùng được với CPU yếu, giữ nguyên công thức, hình và pseudo-code, thuật ngữ nhất quán.
 
-> Trạng thái: **v0.1 chạy được** (reader local, sách PDF số một cột). Model mặc định **Qwen3-4B-Instruct-2507** trên CPU ([benchmark](benchmark/results/cpu/README.md); bản dịch tham chiếu do LLM soạn và biên tập, **chưa duyệt tay**, chưa có COMET).
-> Tài liệu: **[01 Sản phẩm](docs/01-product.md)** (bài toán, pain point đã kiểm chứng, giải pháp, scope) · **[02 Kiến trúc](docs/02-architecture.md)** (cấu trúc, pattern, API) · **[03 Nghiên cứu & đánh giá](docs/03-research-and-evaluation.md)** (cơ sở nghiên cứu, engine, benchmark, license) · **[04 Giải pháp](docs/04-solution.md)** (phương pháp và căn cứ paper cho từng phiên bản).
+PDF gốc hiện bên trái, bản tiếng Việt bên phải. Đoạn bạn đang xem được dịch trước, chữ hiện dần, và vài trang kế tiếp được dịch sẵn. Bộ dịch là mô hình [ScholarFlow 0.8B](https://huggingface.co/mixp123/scholarflow-qwen3.5-0.8b-sft-v2-gguf), fine-tune từ Qwen3.5-0.8B và chạy bằng [llama.cpp](https://github.com/ggml-org/llama.cpp). Có GPU thì app dùng GPU (Vulkan), không có thì dùng CPU.
 
-## Vì sao làm
+## Cài đặt
 
-Thí nghiệm trên sách *Deep Learning* (Goodfellow), với pdf2zh-next (BabelDOC) và bilingual_book_maker, cho thấy các lỗi sau ([FINDINGS](experiments/tool-eval/FINDINGS.md)):
+**Ubuntu / Debian (x86_64)**
 
-- Công thức trong dòng vỡ: `W⁽ⁱ⁾` thành `W()` cộng một chữ `i` lạc dòng.
-- Tiếng Việt bị ngắt dòng giữa âm tiết: "tầ / ng".
-- Thuật ngữ sai và được glossary tự động nhân ra cả cuốn: "Feedforward" → "Hồi Tiếp", "regularization term" → "thuật ngữ điều chỉnh".
-- Phải có API key, và phải đợi dịch xong cả file mới đọc được.
-
-## Hướng giải (v0.1)
-
-Reader web chạy local: PDF gốc ở bên trái, bản tiếng Việt reflow (KaTeX) ở bên phải. Đoạn đang đọc được **dịch trước tiên**, chữ hiện dần (streaming), và vài trang kế tiếp được dịch sẵn. Model chạy local trên CPU (llama.cpp), glossary 3 tầng có kiểm duyệt, kiểm lỗi tự động rồi dịch lại. Chi tiết ở [01](docs/01-product.md).
-
-## Cấu trúc repo
-
-Chi tiết các lớp, design pattern và API ở **[docs/02-architecture.md](docs/02-architecture.md)**.
-
+```bash
+curl -fsSL https://raw.githubusercontent.com/vminh16/scholarflow/main/scripts/install.sh | sh
 ```
-src/scholarflow/
-  core/        # lõi thuần logic: models, ports, tags, glossary, qa, pipeline, scheduler, events
-  adapters/    # PyMuPDF parser, LLM kiểu OpenAI (llama.cpp/Ollama/cloud), translator giả, cache SQLite
-  api/         # FastAPI: REST + SSE, serve UI
-  cli.py       # composition root: `scholarflow open book.pdf`
-  data/        # glossary hạt giống Toán/ML Anh→Việt
-web/           # reader UI: Vite + React + TypeScript (PDF.js, KaTeX)
-benchmark/     # benchmark EN→VI: đặc tả, chuẩn dịch, dữ liệu (python -m scholarflow.bench)
-tests/         # pytest
-docs/          # 01 sản phẩm · 02 kiến trúc · 03 nghiên cứu & đánh giá · 04 giải pháp · research/ báo cáo audit + ghi chú nguồn
-experiments/   # tool-eval: thí nghiệm với tool có sẵn (FINDINGS.md)
+
+**Windows 10/11 (x64)**, trong PowerShell, không cần quyền admin:
+
+```powershell
+irm https://raw.githubusercontent.com/vminh16/scholarflow/main/scripts/install.ps1 | iex
 ```
+
+Lần mở đầu tiên, app hỏi có cho kiểm tra GPU không, rồi tải mô hình dịch (535 MB, một lần, tải tiếp được nếu mất mạng). Sau đó app dùng hoàn toàn offline. Bộ cài nằm ở [Releases](https://github.com/vminh16/scholarflow/releases).
+
+Yêu cầu: khoảng 2 GB RAM trống. Một đoạn văn mất khoảng 2–3 s trên CPU laptop, dưới 0,5 s trên GPU rời.
 
 ## Dùng
 
-Cần Python 3.11+, [uv](https://docs.astral.sh/uv/), Node 20+ (để build UI) và [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server`).
+- **Mở file PDF…** hoặc chọn từ "Đọc gần đây". Lần đầu mở một cuốn dày, app cần khoảng 30 s để phân tích; các lần sau mở ngay.
+- **Song ngữ / Tiếng Việt**: hiện bản gốc cạnh bản dịch, hoặc chỉ bản dịch.
+- **Dịch trước cả chương**: dịch sẵn chương đang đọc trong lúc bạn đọc.
+- **Thuật ngữ** (📖): sửa cách dịch một thuật ngữ; chỉ những đoạn chứa nó được dịch lại.
+- Bản dịch được lưu lại, mở lại sách là có ngay.
 
-```bash
-make install && make build      # cài phụ thuộc, build reader UI vào package
+Giới hạn hiện tại: PDF có lớp chữ (chưa hỗ trợ sách scan); dịch Anh → Việt là chính.
 
-# 1. đặt model vào ~/.cache/scholarflow/models (mặc định scholarflow-qwen3.5-0.8b-sft-v2-Q4_K_M.gguf);
-#    `scholarflow open` tự chạy llama-server. Nếu tự chạy, giữ các cờ chặn RAM tăng dần và tắt thinking:
-llama-server -m scholarflow-qwen3.5-0.8b-sft-v2-Q4_K_M.gguf -t 6 -c 4096 --port 8080 \
-  --no-repack --cache-ram 0 --ctx-checkpoints 1 --reasoning-budget 0
+## Cấu trúc
 
-# 2. mở sách: trình duyệt tự mở http://127.0.0.1:8765
-uv run scholarflow open book.pdf
+```
+src/scholarflow/
+  core/        logic thuần: models, tags, glossary, kiểm lỗi, pipeline dịch, scheduler theo vùng đang đọc
+  adapters/    PDF parser (PyMuPDF), llama-server, LLM kiểu OpenAI, cache SQLite
+  api/         FastAPI: REST + SSE cho trình đọc
+  desktop/     chế độ desktop: cài đặt lần đầu, tải mô hình, chọn GPU, mở/đóng sách
+  cli.py       `scholarflow open book.pdf` và `scholarflow desktop`
+web/           giao diện React + TypeScript (PDF.js, KaTeX)
+desktop/       vỏ Tauri v2 (Rust) và script đóng gói
+tests/         pytest
+docs/          sản phẩm, kiến trúc, nghiên cứu, giải pháp
 ```
 
-- Đoạn đang đọc được dịch trước, chữ hiện dần; vài trang kế tiếp được dịch sẵn. Bản dịch được cache trong `~/.cache/scholarflow`, mở lại là có ngay.
-- **Thuật ngữ** (nút trên thanh công cụ): sửa cách dịch một thuật ngữ, chỉ những đoạn chứa nó được dịch lại.
-- Endpoint khác kiểu OpenAI (Ollama, API cloud): `--base-url … --model …`, khóa API qua `SCHOLARFLOW_LLM_API_KEY` (xem `.env.example`).
-- Không có model: `--backend fake` chạy bản dịch giả để thử giao diện.
-- Giới hạn v0.1: PDF số một cột (chưa hỗ trợ hai cột, sách scan); lần mở đầu một cuốn 800 trang mất ~20 s để phân tích.
+Kiến trúc chi tiết: [docs/02-architecture.md](docs/02-architecture.md).
 
 ## Phát triển
 
+Cần Python 3.11+, [uv](https://docs.astral.sh/uv/), Node 20+, và `llama-server` trong PATH.
+
 ```bash
-make test      # pytest + typecheck UI
-make lint      # ruff
-make dev-api BOOK=path/to.pdf   # backend với translator giả
-make dev-web                    # UI hot reload, proxy /api sang dev-api
+make install && make build                 # phụ thuộc + build giao diện vào package Python
+uv run scholarflow open book.pdf           # mở sách trong trình duyệt (http://127.0.0.1:8765)
+uv run scholarflow desktop --port 8799     # backend chế độ desktop, mở http://127.0.0.1:8799
+make test                                  # pytest + typecheck + test UI
+make dev-api BOOK=book.pdf                 # backend với bản dịch giả (không cần mô hình)
+make dev-web                               # UI hot reload
 ```
 
-Trạng thái từng module ở [02 §10](docs/02-architecture.md#10-trạng-thái-từng-module).
+Mô hình mặc định nằm ở `~/.cache/scholarflow/models/`. Có thể dùng endpoint kiểu OpenAI khác (Ollama, API cloud) với `--base-url … --model …` (xem `.env.example`).
+
+**App desktop** (Tauri v2): cần Rust, cộng thêm trên Linux các gói `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev patchelf`.
+
+```bash
+uv sync --group packaging
+uv run python desktop/scripts/prepare_resources.py   # llama.cpp (ghim phiên bản) + backend PyInstaller
+cd desktop && npm ci && npx tauri build              # ra .deb (Linux) hoặc setup .exe (Windows)
+```
+
+Chạy thử vỏ desktop với backend đang chạy sẵn: `SCHOLARFLOW_DEV_URL=http://127.0.0.1:8799 npx tauri dev`.
+
+Bộ cài được build trên GitHub Actions ([.github/workflows/desktop.yml](.github/workflows/desktop.yml)) khi đẩy một tag `v*`.
 
 ## Giấy phép
 
-[AGPL-3.0](LICENSE).
+Mã nguồn: [AGPL-3.0](LICENSE). Mô hình: Apache-2.0, theo mô hình gốc Qwen3.5.

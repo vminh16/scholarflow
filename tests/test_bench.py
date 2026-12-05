@@ -3,6 +3,7 @@ import json
 import pymupdf
 import pytest
 
+from scholarflow.adapters import llama_server
 from scholarflow.adapters.llm_fake import FakeTranslator
 from scholarflow.bench import cpu_eval, d2l, drafts, review_page
 from scholarflow.bench.sample import sample
@@ -162,16 +163,16 @@ def test_llama_server_terminates_process_on_startup_timeout(monkeypatch, tmp_pat
             return 0
 
     proc = FakeProc()
-    monkeypatch.setattr(cpu_eval, "available_ram_mb", lambda: 8000)
-    monkeypatch.setattr(cpu_eval.subprocess, "Popen", lambda *a, **kw: proc)
+    monkeypatch.setattr("scholarflow.config.available_ram_mb", lambda: 8000)
+    monkeypatch.setattr(llama_server.subprocess, "Popen", lambda *a, **kw: proc)
 
     def _down(*a, **kw):
-        raise cpu_eval.httpx.HTTPError("down")
+        raise llama_server.httpx.HTTPError("down")
 
-    monkeypatch.setattr(cpu_eval.httpx, "get", _down)
-    monkeypatch.setattr(cpu_eval.time, "sleep", lambda *a: None)
+    monkeypatch.setattr(llama_server.httpx, "get", _down)
+    monkeypatch.setattr(llama_server.time, "sleep", lambda *a: None)
     times = iter([0.0, 0.0, 400.0])
-    monkeypatch.setattr(cpu_eval.time, "time", lambda: next(times))
+    monkeypatch.setattr(llama_server.time, "time", lambda: next(times))
 
     srv = cpu_eval.LlamaServer(tmp_path / "llama-server", tmp_path / "m.gguf", 8091, 4)
     with pytest.raises(TimeoutError):

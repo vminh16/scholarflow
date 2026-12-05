@@ -29,7 +29,7 @@ from scholarflow.core.ports import AnnotationStore
 from scholarflow.core.scheduler import ReadingScheduler, dump_translation
 
 if TYPE_CHECKING:
-    from scholarflow.bench.cpu_eval import LlamaServer
+    from scholarflow.adapters.llama_server import LlamaServer
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -53,7 +53,9 @@ def create_app(
     blocks = {b.id: b for b in book.blocks}
 
     @functools.lru_cache(maxsize=IMAGE_CACHE)
-    def crop(page_num: int, bbox: tuple[float, float, float, float], m: float, inline: bool) -> bytes:
+    def crop(
+        page_num: int, bbox: tuple[float, float, float, float], m: float, inline: bool
+    ) -> bytes:
         page = doc[page_num]
         w, h = page.rect.width, page.rect.height
         x0, y0, x1, y1 = bbox

@@ -7,7 +7,6 @@ prompt (core.pipeline), single attempt, so the numbers measure the model, not th
 import asyncio
 import json
 import re
-import subprocess
 import tempfile
 import time
 from dataclasses import dataclass
@@ -16,6 +15,7 @@ from pathlib import Path
 import httpx
 from sacrebleu.metrics import CHRF
 
+from scholarflow.adapters import llama_server
 from scholarflow.adapters.llm_openai import OpenAICompatTranslator
 from scholarflow.adapters.sqlite_cache import MemoryCache
 from scholarflow.config import available_ram_mb
@@ -75,78 +75,8 @@ def require_ram_mb(min_mb: int = 3500) -> int:
     return avail
 
 
-class LlamaServer:
-    def __init__(
-        self,
-        binary: Path,
-        model: Path,
-        port: int,
-        threads: int,
-        ctx: int = 4096,
-        min_ram_mb: int = 3500,
-    ):
-        self.cmd = [
-            str(binary),
-            "-m",
-            str(model),
-            "--port",
-            str(port),
-            "-t",
-            str(threads),
-            "-c",
-            str(ctx),
-            "--no-webui",
-            "-np",
-            "1",
-            # weights stay in the mmapped file (page cache the kernel can reclaim) instead of a 1.7 GB
-            # private copy: anon RSS 2362 -> 679 MB at the same speed (docs/04 v0.1.2, measured)
-            "--no-repack",
-            # Short single-shot prompts do not justify retaining host prompt states.
-            "--cache-ram",
-            "0",
-            # Hybrid models have large recurrent checkpoints: retain at most one per slot.
-            "--ctx-checkpoints",
-            "1",
-            # Qwen3.5 templates think by default: 400 hidden tokens and no answer vs 25 tokens (measured)
-            "--reasoning-budget",
-            "0",
-        ]
-        self.url = f"http://127.0.0.1:{port}"
-        self.min_ram_mb = min_ram_mb
-
-    def __enter__(self):
-        require_ram_mb(self.min_ram_mb)
-        # log to a file: an unread PIPE fills up and blocks the server
-        self.log = tempfile.NamedTemporaryFile("w+", prefix="llama-server-", suffix=".log")
-        try:
-            self.proc = subprocess.Popen(self.cmd, stdout=self.log, stderr=subprocess.STDOUT)
-            deadline = time.time() + 300
-            while time.time() < deadline:
-                if self.proc.poll() is not None:
-                    self.log.seek(0)
-                    raise RuntimeError(self.log.read()[-800:])
-                try:
-                    if httpx.get(f"{self.url}/health", timeout=2).status_code == 200:
-                        return self
-                except httpx.HTTPError:
-                    pass
-                time.sleep(1)
-            raise TimeoutError("llama-server did not become healthy")
-        except BaseException:
-            if hasattr(self, "proc"):
-                self.__exit__(None, None, None)
-            else:
-                self.log.close()
-            raise
-
-    def __exit__(self, *exc):
-        self.proc.terminate()
-        try:
-            self.proc.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            self.proc.kill()
-            self.proc.wait()
-        self.log.close()
+class LlamaServer(llama_server.LlamaServer):
+    """The runtime server plus the benchmark's request/scoring helper."""
 
     def translate(self, item: dict) -> Result:
         body = {

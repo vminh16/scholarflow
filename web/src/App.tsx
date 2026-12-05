@@ -15,7 +15,8 @@ const NEXT_THEME: Record<Theme, Theme> = { auto: "light", light: "dark", dark: "
 const THEME_LABEL: Record<Theme, string> = { auto: "theo máy", light: "sáng", dark: "tối" };
 const THEME_ICON: Record<Theme, string> = { auto: "◐", light: "☀", dark: "☾" };
 
-export default function App() {
+/** onLibrary: desktop mode only, back to the home screen (book list). */
+export default function App({ onLibrary }: { onLibrary?: () => void } = {}) {
   const [book, setBook] = useState<Book | null>(null);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<Mode>("vi");
@@ -146,6 +147,11 @@ export default function App() {
   return (
     <div className="app" data-narrow={narrowView}>
       <header className="toolbar">
+        {onLibrary && (
+          <button type="button" className="icon" aria-label="Thư viện" title="Mở sách khác" onClick={onLibrary}>
+            <span aria-hidden="true">☰</span>
+          </button>
+        )}
         <h1 title={book.title}>{book.title}</h1>
         <span className="progress" role={translationsReady ? undefined : "status"}
           title={translationsReady ? `Đã dịch ${progress} đoạn` : "Đang tải bản dịch…"}>

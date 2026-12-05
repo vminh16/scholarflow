@@ -829,62 +829,71 @@ def test_two_column_figure_keeps_neighboring_table_and_short_prose(tmp_path):
     assert "More prose." in prose
 
 
-@pytest.mark.parametrize('interruption', ['gap', 'figure', 'page'])
+@pytest.mark.parametrize("interruption", ["gap", "figure", "page"])
 def test_general_sentence_continues_across_layout_interruptions(tmp_path, interruption):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 100), 'The observation continues through a layout interruption and')
-    if interruption == 'figure':
+    p.insert_text((72, 100), "The observation continues through a layout interruption and")
+    if interruption == "figure":
         p.draw_rect(pymupdf.Rect(120, 125, 300, 210))
-        p.insert_text((72, 230), 'FIGURE 7.2 A diagram.', fontsize=9)
-    if interruption == 'page':
+        p.insert_text((72, 230), "FIGURE 7.2 A diagram.", fontsize=9)
+    if interruption == "page":
         p = doc.new_page()
-    p.insert_text((72, 260 if interruption != 'page' else 100), 'remains part of the same sentence.')
-    path = tmp_path / 'flow.pdf'
+    p.insert_text(
+        (72, 260 if interruption != "page" else 100), "remains part of the same sentence."
+    )
+    path = tmp_path / "flow.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
-    assert any('and remains part of the same sentence.' in b.text for b in book.blocks)
+    assert any("and remains part of the same sentence." in b.text for b in book.blocks)
 
 
-@pytest.mark.parametrize('caption', [None, 'FIGURE 7.2 Diagram.', 'Fig. 7 Diagram.'])
+@pytest.mark.parametrize("caption", [None, "FIGURE 7.2 Diagram.", "Fig. 7 Diagram."])
 def test_general_grid_without_caption_and_caption_above(tmp_path, caption):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 100), 'A complete introductory sentence describes the experiment.')
+    p.insert_text((72, 100), "A complete introductory sentence describes the experiment.")
     if caption:
         p.insert_text((72, 130), caption, fontsize=9)
     for x in (120, 160, 200, 240):
         p.draw_line((x, 160), (x, 280))
     for y in (160, 200, 240, 280):
         p.draw_line((120, y), (240, y))
-    p.insert_text((130, 185), '1')
-    p.insert_text((170, 225), '2')
-    p.insert_text((72, 320), 'The surrounding prose must remain available to the translator.')
-    path = tmp_path / 'grid.pdf'
+    p.insert_text((130, 185), "1")
+    p.insert_text((170, 225), "2")
+    p.insert_text((72, 320), "The surrounding prose must remain available to the translator.")
+    path = tmp_path / "grid.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     figures = texts(book, BlockKind.FIGURE)
     assert len(figures) == 1
     assert figures[0].bbox[1] * p.rect.height <= 160
     assert figures[0].bbox[3] * p.rect.height >= 280
-    assert not any(b.text in ('1', '2') for b in book.blocks)
-    assert 'surrounding prose' in ' '.join(b.text for b in book.blocks)
+    assert not any(b.text in ("1", "2") for b in book.blocks)
+    assert "surrounding prose" in " ".join(b.text for b in book.blocks)
 
 
 def test_general_aligned_table_is_crop_but_program_is_code(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 100), 'The measurements are listed below for comparison.')
-    for row, cells in enumerate([['state', 'action', 'reward'], ['high', 'search', '1'], ['low', 'wait', '0'], ['high', 'wait', '2']]):
+    p.insert_text((72, 100), "The measurements are listed below for comparison.")
+    for row, cells in enumerate(
+        [
+            ["state", "action", "reward"],
+            ["high", "search", "1"],
+            ["low", "wait", "0"],
+            ["high", "wait", "2"],
+        ]
+    ):
         for col, cell in enumerate(cells):
             p.insert_text((80 + 100 * col, 150 + row * 18), cell)
-    p.insert_text((72, 280), 'for i in range(10):\n    print(i)', fontname='cour')
-    path = tmp_path / 'table.pdf'
+    p.insert_text((72, 280), "for i in range(10):\n    print(i)", fontname="cour")
+    path = tmp_path / "table.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert len(texts(book, BlockKind.FIGURE)) == 1
-    assert any('print(i)' in b.text for b in texts(book, BlockKind.CODE))
-    assert not any('search' in b.text for b in texts(book, BlockKind.TEXT))
+    assert any("print(i)" in b.text for b in texts(book, BlockKind.CODE))
+    assert not any("search" in b.text for b in texts(book, BlockKind.TEXT))
 
 
 def test_general_wrap_around_grid_keeps_sentence_and_removes_labels(tmp_path):
@@ -894,36 +903,63 @@ def test_general_wrap_around_grid_keeps_sentence_and_removes_labels(tmp_path):
         p.draw_line((x, 110), (x, 200))
     for y in (110, 140, 170, 200):
         p.draw_line((400, y), (490, y))
-    p.insert_text((410, 130), 'X')
-    for i, text in enumerate(['The players choose moves and', 'then continue the game until', 'one of them wins or the board', 'is full, which means that', 'the game ends in a draw.']):
+    p.insert_text((410, 130), "X")
+    for i, text in enumerate(
+        [
+            "The players choose moves and",
+            "then continue the game until",
+            "one of them wins or the board",
+            "is full, which means that",
+            "the game ends in a draw.",
+        ]
+    ):
         p.insert_text((72, 125 + i * 16), text)
-    path = tmp_path / 'wrap.pdf'
+    path = tmp_path / "wrap.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert len(texts(book, BlockKind.FIGURE)) == 1
     assert len(texts(book, BlockKind.TEXT)) == 1
-    assert 'X' not in texts(book, BlockKind.TEXT)[0].text
+    assert "X" not in texts(book, BlockKind.TEXT)[0].text
 
 
 def test_general_inline_delimiters_and_scripts_share_complete_math_source(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    put(p, 72, 100, [('The squared error ', 't', None, 0), ('(', 't', 18, 0), ('x', 'm', 11, 0), ('t', 't', 7, -3), (' - ', 't', 11, 0), ('r', 'm', 11, 0), (')', 't', 18, 0), ('2', 't', 7, 7), (' is minimized.', 't', 11, 0)])
-    path = tmp_path / 'delimiters.pdf'
+    put(
+        p,
+        72,
+        100,
+        [
+            ("The squared error ", "t", None, 0),
+            ("(", "t", 18, 0),
+            ("x", "m", 11, 0),
+            ("t", "t", 7, -3),
+            (" - ", "t", 11, 0),
+            ("r", "m", 11, 0),
+            (")", "t", 18, 0),
+            ("2", "t", 7, 7),
+            (" is minimized.", "t", 11, 0),
+        ],
+    )
+    path = tmp_path / "delimiters.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
-    block = next(b for b in texts(book, BlockKind.TEXT) if 'squared' in b.text)
-    math = [s for s in block.spans.values() if s.kind.value == 'm']
+    block = next(b for b in texts(book, BlockKind.TEXT) if "squared" in b.text)
+    math = [s for s in block.spans.values() if s.kind.value == "m"]
     assert len(math) == 1
-    assert '(' in math[0].value and ')' in math[0].value
+    assert "(" in math[0].value and ")" in math[0].value
     assert math[0].source.bbox[2] - math[0].source.bbox[0] > 0.05
 
 
 def test_unknown_cmap_delimiter_uses_encoding_before_unicode_collision():
     from scholarflow.adapters.pdf_parser import _glyph_fixes
-    fixes = _glyph_fixes('/Differences [35 /parenleftbig 49 /bracketrightBigg]', 'beginbfchar <23> <0000> <31> <0023> endbfchar')
-    assert fixes['\0#'] == '('
-    assert fixes['#'] == ']'
+
+    fixes = _glyph_fixes(
+        "/Differences [35 /parenleftbig 49 /bracketrightBigg]",
+        "beginbfchar <23> <0000> <31> <0023> endbfchar",
+    )
+    assert fixes["\0#"] == "("
+    assert fixes["#"] == "]"
 
 
 def test_general_display_continuation_keeps_preceding_prose_context(tmp_path):
@@ -933,10 +969,10 @@ def test_general_display_continuation_keeps_preceding_prose_context(tmp_path):
 
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 100), 'The estimate is given by the following expression')
-    put(p, 240, 140, [('x = y', 'm', 11, 0)])
-    p.insert_text((72, 180), 'where the variable denotes the measured state.')
-    path = tmp_path / 'equation-context.pdf'
+    p.insert_text((72, 100), "The estimate is given by the following expression")
+    put(p, 240, 140, [("x = y", "m", 11, 0)])
+    p.insert_text((72, 180), "where the variable denotes the measured state.")
+    path = tmp_path / "equation-context.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert [b.kind for b in book.blocks] == [BlockKind.TEXT, BlockKind.DISPLAY_MATH, BlockKind.TEXT]
@@ -944,22 +980,25 @@ def test_general_display_continuation_keeps_preceding_prose_context(tmp_path):
     from scholarflow.adapters.sqlite_cache import MemoryCache
     from scholarflow.core.glossary import Glossary
     from scholarflow.core.pipeline import TranslationService
-    scheduler = ReadingScheduler(book, TranslationService(FakeTranslator(), MemoryCache(), Glossary([])), EventBus())
+
+    scheduler = ReadingScheduler(
+        book, TranslationService(FakeTranslator(), MemoryCache(), Glossary([])), EventBus()
+    )
     previous = scheduler._previous(book.blocks[-1])
     assert previous is book.blocks[0]
     prompt = build_user_prompt(book.blocks[-1], previous, [], [])
-    assert 'context only' in prompt and 'The estimate is given' in prompt
+    assert "context only" in prompt and "The estimate is given" in prompt
 
 
 def test_general_thin_graphic_fragment_joins_neighboring_crop(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 100), 'A complete sentence introduces the diagram below.')
+    p.insert_text((72, 100), "A complete sentence introduces the diagram below.")
     p.draw_rect(pymupdf.Rect(150, 160, 350, 250))
     p.draw_line((155, 259), (345, 259))
-    put(p, 200, 258, [('x = y', 'm', 6, 0)])
-    p.insert_text((72, 290), 'Figure 2.1 A measured diagram.', fontsize=9)
-    path = tmp_path / 'sliver.pdf'
+    put(p, 200, 258, [("x = y", "m", 6, 0)])
+    p.insert_text((72, 290), "Figure 2.1 A measured diagram.", fontsize=9)
+    path = tmp_path / "sliver.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     crops = [b for b in book.blocks if b.kind in (BlockKind.FIGURE, BlockKind.DISPLAY_MATH)]
@@ -970,11 +1009,11 @@ def test_general_thin_graphic_fragment_joins_neighboring_crop(tmp_path):
 def test_general_isolated_math_limit_attaches_to_expression(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The action is selected from this expression:')
-    put(p, 160, 150, [('x = ', 'm', 11, 0), ('argmax', 't', 11, 0), (' y', 'm', 11, 0)])
-    put(p, 180, 158, [('a', 'm', 9, 0)])
-    p.insert_text((72, 190), 'where the action is optimal.')
-    path = tmp_path / 'limit.pdf'
+    p.insert_text((72, 90), "The action is selected from this expression:")
+    put(p, 160, 150, [("x = ", "m", 11, 0), ("argmax", "t", 11, 0), (" y", "m", 11, 0)])
+    put(p, 180, 158, [("a", "m", 9, 0)])
+    p.insert_text((72, 190), "where the action is optimal.")
+    path = tmp_path / "limit.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     crops = texts(book, BlockKind.DISPLAY_MATH)
@@ -987,10 +1026,10 @@ def test_general_isolated_math_limit_attaches_to_expression(tmp_path):
 def test_invisible_white_fill_is_not_a_figure(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 100), 'A complete sentence of body text sits on this page.')
+    p.insert_text((72, 100), "A complete sentence of body text sits on this page.")
     p.draw_rect(pymupdf.Rect(270, 746, 342, 760), color=None, fill=(1, 1, 1))
-    p.insert_text((296, 756), '40187', fontsize=9)
-    path = tmp_path / 'footer.pdf'
+    p.insert_text((296, 756), "40187", fontsize=9)
+    path = tmp_path / "footer.pdf"
     doc.save(path)
     assert not texts(PdfParser().parse(str(path)), BlockKind.FIGURE)
 
@@ -998,14 +1037,21 @@ def test_invisible_white_fill_is_not_a_figure(tmp_path):
 def test_monospace_table_with_math_cells_is_a_figure_not_code(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The dynamics are given in the following table of transitions.')
-    for i, (s, a, prob) in enumerate([('high', 'search', 'a'), ('high', 'wait', 'b'), ('low', 'search', 'c'), ('low', 'wait', 'd')]):
+    p.insert_text((72, 90), "The dynamics are given in the following table of transitions.")
+    for i, (s, a, prob) in enumerate(
+        [
+            ("high", "search", "a"),
+            ("high", "wait", "b"),
+            ("low", "search", "c"),
+            ("low", "wait", "d"),
+        ]
+    ):
         y = 130 + 14 * i
-        p.insert_text((100, y), s, fontname='cour', fontsize=10)
-        p.insert_text((160, y), a, fontname='cour', fontsize=10)
-        put(p, 240, y, [(prob, 'm', 10, 0)])
-    p.insert_text((72, 220), 'Note that every row is a possible combination of state and action.')
-    path = tmp_path / 'mono-table.pdf'
+        p.insert_text((100, y), s, fontname="cour", fontsize=10)
+        p.insert_text((160, y), a, fontname="cour", fontsize=10)
+        put(p, 240, y, [(prob, "m", 10, 0)])
+    p.insert_text((72, 220), "Note that every row is a possible combination of state and action.")
+    path = tmp_path / "mono-table.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert not texts(book, BlockKind.CODE)
@@ -1016,48 +1062,48 @@ def test_boxed_uncaptioned_diagram_keeps_paths_and_adjacent_labels(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
     p.draw_rect(pymupdf.Rect(50, 65, 540, 400), fill=(0.94, 0.94, 0.94))
-    p.insert_text((72, 100), 'This boxed example contains prose above an uncaptioned diagram.')
-    p.insert_text((72, 116), 'The background frame must not hide the individual vector paths.')
+    p.insert_text((72, 100), "This boxed example contains prose above an uncaptioned diagram.")
+    p.insert_text((72, 116), "The background frame must not hide the individual vector paths.")
     for row in range(3):
-        for x, value in [(80, 'state'), (140, 'action'), (200, 'reward')]:
+        for x, value in [(80, "state"), (140, "action"), (200, "reward")]:
             p.insert_text((x, 210 + row * 18), value, fontsize=9)
     p.draw_rect(pymupdf.Rect(250, 180, 400, 290))
     p.draw_bezier((400, 220), (465, 160), (465, 310), (400, 250))
-    p.insert_text((240, 171), '1, reward', fontsize=9)
-    p.insert_text((400, 304), 'a, search', fontsize=9)
-    p.insert_text((72, 360), 'The explanation below the diagram remains translatable prose.')
-    path = tmp_path / 'boxed-diagram.pdf'
+    p.insert_text((240, 171), "1, reward", fontsize=9)
+    p.insert_text((400, 304), "a, search", fontsize=9)
+    p.insert_text((72, 360), "The explanation below the diagram remains translatable prose.")
+    path = tmp_path / "boxed-diagram.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     [fig] = texts(book, BlockKind.FIGURE)
     assert fig.bbox[2] * p.rect.width >= 449  # curve extrema, not just node rectangles
     assert fig.bbox[1] * p.rect.height <= 162
     assert fig.bbox[3] * p.rect.height >= 306
-    assert not any('reward' in b.text or 'search' in b.text for b in texts(book, BlockKind.TEXT))
-    assert any('explanation below' in b.text for b in texts(book, BlockKind.TEXT))
+    assert not any("reward" in b.text or "search" in b.text for b in texts(book, BlockKind.TEXT))
+    assert any("explanation below" in b.text for b in texts(book, BlockKind.TEXT))
 
 
 def test_aligned_equations_with_notes_are_one_display_not_a_table(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The following calculation updates the estimated weights:')
-    put(p, 120, 140, [('w = x + y', 'ti', 11, 0)])
-    p.insert_text((350, 140), '(the general update rule)', fontsize=11)
-    for y, op in [(164, '='), (188, '='), (212, '=')]:
-        put(p, 132, y, [(op + ' x + y', 'm', 11, 0)])
-        put(p, 235, y, [('x', 'ti', 11, 0)])
-        put(p, 280, y, [('y', 'ti', 11, 0)])
-        p.insert_text((460, y), '(2.1)', fontsize=11)
-    p.insert_text((72, 250), 'where the estimate is computed from these measurements.')
-    path = tmp_path / 'aligned-notes.pdf'
+    p.insert_text((72, 90), "The following calculation updates the estimated weights:")
+    put(p, 120, 140, [("w = x + y", "ti", 11, 0)])
+    p.insert_text((350, 140), "(the general update rule)", fontsize=11)
+    for y, op in [(164, "="), (188, "="), (212, "=")]:
+        put(p, 132, y, [(op + " x + y", "m", 11, 0)])
+        put(p, 235, y, [("x", "ti", 11, 0)])
+        put(p, 280, y, [("y", "ti", 11, 0)])
+        p.insert_text((460, y), "(2.1)", fontsize=11)
+    p.insert_text((72, 250), "where the estimate is computed from these measurements.")
+    path = tmp_path / "aligned-notes.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     [eq] = texts(book, BlockKind.DISPLAY_MATH)
     assert not texts(book, BlockKind.FIGURE)
     assert eq.bbox[1] * p.rect.height < 135
     assert eq.bbox[3] * p.rect.height > 212
-    assert not any('general update' in b.text for b in texts(book, BlockKind.TEXT))
-    assert any(b.text.startswith('where') for b in texts(book, BlockKind.TEXT))
+    assert not any("general update" in b.text for b in texts(book, BlockKind.TEXT))
+    assert any(b.text.startswith("where") for b in texts(book, BlockKind.TEXT))
 
 
 def test_repeated_footer_does_not_break_cross_page_sentence(tmp_path):
@@ -1065,81 +1111,83 @@ def test_repeated_footer_does_not_break_cross_page_sentence(tmp_path):
     for i in range(3):
         p = doc.new_page()
         if i == 0:
-            p.insert_text((72, 100), 'The sequence begins with an observation that continues')
+            p.insert_text((72, 100), "The sequence begins with an observation that continues")
         elif i == 1:
-            p.insert_text((72, 100), 'across the page boundary without losing its original meaning.')
+            p.insert_text(
+                (72, 100), "across the page boundary without losing its original meaning."
+            )
         else:
-            p.insert_text((72, 100), 'A separate paragraph closes this example.')
-        p.insert_text((72, 795), 'Freely available from the publisher', fontsize=9)
-    path = tmp_path / 'running-footer.pdf'
+            p.insert_text((72, 100), "A separate paragraph closes this example.")
+        p.insert_text((72, 795), "Freely available from the publisher", fontsize=9)
+    path = tmp_path / "running-footer.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
-    assert not any('publisher' in b.text for b in book.blocks)
-    assert any('continues across the page boundary' in b.text for b in book.blocks)
+    assert not any("publisher" in b.text for b in book.blocks)
+    assert any("continues across the page boundary" in b.text for b in book.blocks)
 
 
 @pytest.mark.parametrize("numerator", ["x", "1"])
 def test_fraction_equality_and_tag_between_math_rows_join_display(tmp_path, numerator):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'A ratio is defined by the following expression:')
-    put(p, 220, 131, [(numerator, 't' if numerator == '1' else 'ti', 11, 0)])
-    p.insert_text((200, 143), '=', fontsize=11)
-    p.insert_text((470, 143), '(3)', fontsize=11)
-    put(p, 220, 151, [('y', 'ti', 11, 0)])
+    p.insert_text((72, 90), "A ratio is defined by the following expression:")
+    put(p, 220, 131, [(numerator, "t" if numerator == "1" else "ti", 11, 0)])
+    p.insert_text((200, 143), "=", fontsize=11)
+    p.insert_text((470, 143), "(3)", fontsize=11)
+    put(p, 220, 151, [("y", "ti", 11, 0)])
     p.draw_line((216, 139), (235, 139))
-    p.insert_text((72, 190), 'where both quantities are positive.')
-    path = tmp_path / 'fraction-equality.pdf'
+    p.insert_text((72, 190), "where both quantities are positive.")
+    path = tmp_path / "fraction-equality.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     [eq] = texts(book, BlockKind.DISPLAY_MATH)
     assert eq.bbox[2] * p.rect.width >= 480
-    assert not any(b.text.startswith('=') for b in texts(book, BlockKind.TEXT))
+    assert not any(b.text.startswith("=") for b in texts(book, BlockKind.TEXT))
 
 
 def test_caption_label_and_description_in_separate_native_blocks_stay_together(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The illustration below introduces the next example.')
+    p.insert_text((72, 90), "The illustration below introduces the next example.")
     p.draw_rect(pymupdf.Rect(100, 120, 350, 220))
-    p.insert_text((180, 170), 'Node', fontsize=9)
-    p.insert_text((72, 245), 'Figure 3.1', fontsize=9)
-    p.insert_text((130, 245), 'The joint probability', fontsize=9)
-    p.insert_text((72, 280), 'The surrounding paragraph remains available for translation.')
-    path = tmp_path / 'caption-cells.pdf'
+    p.insert_text((180, 170), "Node", fontsize=9)
+    p.insert_text((72, 245), "Figure 3.1", fontsize=9)
+    p.insert_text((130, 245), "The joint probability", fontsize=9)
+    p.insert_text((72, 280), "The surrounding paragraph remains available for translation.")
+    path = tmp_path / "caption-cells.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
-    caption = next(b for b in book.blocks if any(s.value == 'Figure 3.1' for s in b.spans.values()))
-    assert 'The joint probability' in caption.text
+    caption = next(b for b in book.blocks if any(s.value == "Figure 3.1" for s in b.spans.values()))
+    assert "The joint probability" in caption.text
 
 
 def test_ohm_sign_unicode_alias_is_greek_math_not_a_text_label(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The density is specified by the following expression:')
+    p.insert_text((72, 90), "The density is specified by the following expression:")
     # MuPDF's bundled font provides U+2126 without depending on a system font.
-    p.insert_font(fontname='unicode', fontbuffer=pymupdf.Font('cjk').buffer)
-    p.insert_text((220, 140), '\u2126 = ', fontname='unicode', fontsize=11)
-    put(p, 255, 140, [('x', 'ti', 11, 0)])
-    p.insert_text((72, 180), 'where the density is constant.')
-    path = tmp_path / 'ohm-alias.pdf'
+    p.insert_font(fontname="unicode", fontbuffer=pymupdf.Font("cjk").buffer)
+    p.insert_text((220, 140), "\u2126 = ", fontname="unicode", fontsize=11)
+    put(p, 255, 140, [("x", "ti", 11, 0)])
+    p.insert_text((72, 180), "where the density is constant.")
+    path = tmp_path / "ohm-alias.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert len(texts(book, BlockKind.DISPLAY_MATH)) == 1
-    assert not any('\u2126' in b.text for b in texts(book, BlockKind.TEXT))
+    assert not any("\u2126" in b.text for b in texts(book, BlockKind.TEXT))
 
 
 def test_aligned_fraction_rows_share_one_nonoverlapping_crop(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The consecutive aligned fractions define the model:')
+    p.insert_text((72, 90), "The consecutive aligned fractions define the model:")
     for y in (140, 174, 208):
-        put(p, 230, y - 7, [('x', 'ti', 11, 0)])
-        put(p, 150, y, [('y = ', 'ti', 11, 0)])
-        put(p, 230, y + 7, [('z', 'ti', 11, 0)])
+        put(p, 230, y - 7, [("x", "ti", 11, 0)])
+        put(p, 150, y, [("y = ", "ti", 11, 0)])
+        put(p, 230, y + 7, [("z", "ti", 11, 0)])
         p.draw_line((226, y - 3), (246, y - 3))
-    p.insert_text((72, 250), 'where each ratio represents a conditional probability.')
-    path = tmp_path / 'aligned-fractions.pdf'
+    p.insert_text((72, 250), "where each ratio represents a conditional probability.")
+    path = tmp_path / "aligned-fractions.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     [display] = texts(book, BlockKind.DISPLAY_MATH)
@@ -1150,47 +1198,50 @@ def test_aligned_fraction_rows_share_one_nonoverlapping_crop(tmp_path):
 def test_long_roman_subscript_does_not_turn_math_expression_into_prose(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The denominator contains the following density parameter:')
-    put(p, 220, 140, [('W', 'm', 11, 0), ('matter', 't', 7, -3)])
-    p.insert_text((72, 180), 'where the density parameter has a fixed value.')
-    path = tmp_path / 'roman-math-label.pdf'
+    p.insert_text((72, 90), "The denominator contains the following density parameter:")
+    put(p, 220, 140, [("W", "m", 11, 0), ("matter", "t", 7, -3)])
+    p.insert_text((72, 180), "where the density parameter has a fixed value.")
+    path = tmp_path / "roman-math-label.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert len(texts(book, BlockKind.DISPLAY_MATH)) == 1
-    assert not any('matter' in b.text for b in texts(book, BlockKind.TEXT))
+    assert not any("matter" in b.text for b in texts(book, BlockKind.TEXT))
 
 
 def test_right_margin_equation_tag_keeps_named_function_with_its_fraction(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The named probability is defined by a ratio:')
-    put(p, 240, 133, [('s', 'ti', 11, 0)])
-    put(p, 150, 140, [('P', 'm', 11, 0), ('(success)', 't', 11, 0), (' = ', 'm', 11, 0)])
-    p.insert_text((470, 140), '(4.2)', fontsize=11)
-    put(p, 230, 147, [('s + f', 'ti', 11, 0)])
+    p.insert_text((72, 90), "The named probability is defined by a ratio:")
+    put(p, 240, 133, [("s", "ti", 11, 0)])
+    put(p, 150, 140, [("P", "m", 11, 0), ("(success)", "t", 11, 0), (" = ", "m", 11, 0)])
+    p.insert_text((470, 140), "(4.2)", fontsize=11)
+    put(p, 230, 147, [("s + f", "ti", 11, 0)])
     p.draw_line((226, 136), (260, 136))
-    p.insert_text((72, 190), 'where the two counts are nonnegative.')
-    path = tmp_path / 'tagged-function.pdf'
+    p.insert_text((72, 190), "where the two counts are nonnegative.")
+    path = tmp_path / "tagged-function.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     [display] = texts(book, BlockKind.DISPLAY_MATH)
     assert display.bbox[0] * p.rect.width <= 150
     assert display.bbox[2] * p.rect.width > 480
-    assert not any('success' in b.text for b in texts(book, BlockKind.TEXT))
+    assert not any("success" in b.text for b in texts(book, BlockKind.TEXT))
 
 
-@pytest.mark.parametrize('sentence', [
-    'This explanation remains fully translatable.',
-    'This explanation remains fully translatable',
-])
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "This explanation remains fully translatable.",
+        "This explanation remains fully translatable",
+    ],
+)
 def test_uncaptioned_diagram_does_not_absorb_prose_brushing_label_margin(tmp_path, sentence):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 90), 'The diagram below illustrates the result.')
+    p.insert_text((72, 90), "The diagram below illustrates the result.")
     p.insert_text((72, 175), sentence)
     p.draw_rect(pymupdf.Rect(270, 180, 430, 290))
-    p.insert_text((320, 220), 'Node')
-    path = tmp_path / 'adjacent-prose.pdf'
+    p.insert_text((320, 220), "Node")
+    path = tmp_path / "adjacent-prose.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert any(sentence in b.text for b in texts(book, BlockKind.TEXT))
@@ -1201,15 +1252,15 @@ def test_uncaptioned_diagram_does_not_absorb_prose_brushing_label_margin(tmp_pat
 def test_filled_captioned_diagram_with_long_label_keeps_its_only_vector_path(tmp_path):
     doc = pymupdf.open()
     p = doc.new_page()
-    p.insert_text((72, 80), 'A body paragraph introduces the drawing below.')
+    p.insert_text((72, 80), "A body paragraph introduces the drawing below.")
     p.draw_rect(pymupdf.Rect(80, 110, 400, 220), fill=(0.94, 0.94, 0.94))
-    p.insert_text((100, 160), 'Several words inside the diagram must stay in its crop.')
-    p.insert_text((72, 250), 'Figure 1.1 A vector diagram')
-    path = tmp_path / 'filled-captioned-diagram.pdf'
+    p.insert_text((100, 160), "Several words inside the diagram must stay in its crop.")
+    p.insert_text((72, 250), "Figure 1.1 A vector diagram")
+    path = tmp_path / "filled-captioned-diagram.pdf"
     doc.save(path)
     book = PdfParser().parse(str(path))
     assert len(texts(book, BlockKind.FIGURE)) == 1
-    assert not any('Several words' in b.text for b in texts(book, BlockKind.TEXT))
+    assert not any("Several words" in b.text for b in texts(book, BlockKind.TEXT))
 
 
 def test_inline_fraction_and_trailing_numeric_operand(tmp_path):
@@ -1220,8 +1271,17 @@ def test_inline_fraction_and_trailing_numeric_operand(tmp_path):
     put(page, 210, 100, [("n", "ti", 7, -3)])
     page.draw_line((209, 98), (215, 98))
     page.insert_text((218, 100), "for this update.")
-    put(page, 72, 128, [("After ", "t", 11, 0), ("n", "ti", 11, 0),
-                        (" - 1", "t", 11, 0), (" steps see page 23.", "t", 11, 0)])
+    put(
+        page,
+        72,
+        128,
+        [
+            ("After ", "t", 11, 0),
+            ("n", "ti", 11, 0),
+            (" - 1", "t", 11, 0),
+            (" steps see page 23.", "t", 11, 0),
+        ],
+    )
     page.insert_text((72, 160), "The second ratio is")
     put(page, 210, 160, [("12", "t", 7, 4)])
     put(page, 212, 160, [("n", "ti", 7, -3)])
