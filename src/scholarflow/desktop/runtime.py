@@ -77,6 +77,14 @@ def warm_up(base_url: str) -> None:
         log.warning("engine warm-up failed; the first paragraph will be slower")
 
 
+def cpu_threads() -> int:
+    """llama.cpp threads: about two thirds of the physical cores (assumed logical / 2).
+
+    Measured on an i5-11400H (6 cores): 4 threads 23-25 tok/s steady; 6 threads 12-22 tok/s,
+    because the reader UI (WebKit) competes for the same cores and the app feels laggy."""
+    return max(2, (os.cpu_count() or 4) // 3)
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -130,9 +138,17 @@ class Runtime:
     # ---------- engine ----------
 
     async def start_engine(self, allow_gpu: bool | None = None) -> None:
-        """Download the model if needed, then start llama-server. Safe to call again after ERROR."""
-        if self.phase not in (Phase.SETUP, Phase.ERROR):
+        """Download the model if needed, then start llama-server. Safe to call again after ERROR.
+
+        From READY (home screen, no book open) a new allow_gpu switches engines: the running
+        llama-server is stopped and the engine restarts with the new choice."""
+        switching = self.phase == Phase.READY and allow_gpu is not None
+        if self.phase not in (Phase.SETUP, Phase.ERROR) and not switching:
             return
+        if switching and self._server is not None:
+            self.phase, self.message = Phase.STARTING, ""
+            await asyncio.to_thread(self._server.__exit__, None, None, None)
+            self._server = None
         if allow_gpu is not None:
             self.prefs.gpu_consent = allow_gpu
             self._save_prefs()
@@ -154,7 +170,7 @@ class Runtime:
                 binary=binary,
                 model=self._model_path(),
                 port=port,
-                threads=max(1, (os.cpu_count() or 4) // 2),
+                threads=cpu_threads(),
                 min_ram_mb=self.model.size // 2**20 + 1024,
                 extra_args=extra,
             )
@@ -165,7 +181,9 @@ class Runtime:
                 await asyncio.to_thread(warm_up, server.url)
             self.settings.llm_base_url = f"http://127.0.0.1:{port}/v1"
             self.settings.llm_model = self.model.name
-            self.phase, self.message = Phase.READY, ""
+            no_gpu = self.prefs.gpu_consent and self.device == "cpu"
+            self.phase = Phase.READY
+            self.message = "Không tìm thấy GPU rời đủ bộ nhớ trống, đang dùng CPU." if no_gpu else ""
             log.info("engine ready on %s (%s)", self.device, binary)
         except Exception as exc:  # shown to the user; the log keeps the traceback
             log.exception("engine start failed")

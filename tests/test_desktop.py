@@ -10,7 +10,7 @@ import pytest
 from scholarflow.config import Settings
 from scholarflow.desktop import gpu
 from scholarflow.desktop.app import create_desktop_app
-from scholarflow.desktop.catalog import ModelSpec
+from scholarflow.desktop.catalog import DEFAULT_MODEL, ModelSpec
 from scholarflow.desktop.download import DownloadError, download
 from scholarflow.desktop.runtime import Phase, Runtime
 
@@ -107,3 +107,38 @@ async def test_engine_error_is_reported_and_retryable(tmp_path):
     await runtime.start_engine(allow_gpu=False)
     assert runtime.phase is Phase.ERROR and runtime.message
     assert runtime.state()["model"]["present"] is False
+
+
+async def test_switch_engine_from_home(tmp_path, monkeypatch):
+    """From READY a new GPU choice restarts the engine and is saved; without a GPU it says so."""
+    from scholarflow.desktop import runtime as rt
+
+    stopped = []
+
+    class FakeServer:
+        url = "http://127.0.0.1:1"
+
+        def __init__(self, **kw):
+            self.extra = kw["extra_args"]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            stopped.append(self)
+
+    s = Settings(data_dir=tmp_path, model_dir=tmp_path)
+    (tmp_path / DEFAULT_MODEL.filename).write_bytes(b"x")
+    monkeypatch.setattr(rt, "LlamaServer", FakeServer)
+    monkeypatch.setattr(rt, "warm_up", lambda _u: None)
+    monkeypatch.setattr(rt.gpu, "list_gpus", lambda _b: [])
+    runtime = Runtime(s, llama_dir=None, model=DEFAULT_MODEL, backend="llama")
+    monkeypatch.setattr(runtime, "_binary", lambda f: tmp_path / "llama-server")
+
+    await runtime.start_engine(allow_gpu=False)
+    assert runtime.phase is rt.Phase.READY and runtime.message == ""
+    await runtime.start_engine(allow_gpu=True)  # switch: old server stopped, no GPU found
+    assert len(stopped) == 1 and runtime.phase is rt.Phase.READY
+    assert runtime.device == "cpu" and "GPU" in runtime.message
+    assert runtime._load_prefs().gpu_consent is True
+    assert rt.cpu_threads() >= 2

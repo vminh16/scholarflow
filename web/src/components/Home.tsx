@@ -86,6 +86,9 @@ export default function Home({ state, onChange }: { state: DesktopState; onChang
             <span className="muted">
               Bộ dịch chạy trên {state.device === "cpu" ? "CPU" : (state.gpus.find((g) => g.id === state.device)?.name ?? "GPU")}
             </span>
+            <button type="button" disabled={phase === "opening"} onClick={() => act(startEngine(state.device === "cpu"))}>
+              {state.device === "cpu" ? "Dùng GPU" : "Chuyển sang CPU"}
+            </button>
           </div>
           {typedPath && (
             <form className="home-path" onSubmit={(e) => (e.preventDefault(), act(openBook(typedPath.trim())))}>
