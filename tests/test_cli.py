@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import httpx
@@ -32,6 +33,9 @@ def test_require_ram_mb_passes_when_sufficient_memory(monkeypatch):
     assert require_ram_mb(3500) == 5000
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Linux /proc/meminfo; Windows uses GlobalMemoryStatusEx"
+)
 def test_available_ram_mb_reads_proc_meminfo(monkeypatch, tmp_path):
     meminfo = tmp_path / "meminfo"
     meminfo.write_text("MemTotal:       16384000 kB\nMemAvailable:    8192000 kB\n")

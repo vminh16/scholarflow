@@ -110,7 +110,7 @@ def main() -> None:
         items = cpu_eval.subset(gold, args.every)
         out_dir = BENCH / "results" / "cpu"
         summary_p = out_dir / "summary.json"
-        summary = json.loads(summary_p.read_text()) if summary_p.exists() else {}
+        summary = json.loads(summary_p.read_text("utf-8")) if summary_p.exists() else {}
         for spec in args.models:
             name, path = spec.split("=", 1)
             path = Path(path).expanduser()

@@ -235,3 +235,4 @@ code { font-size: 0.9em; }
 .recent button { width: 100%; text-align: left; border: none; border-radius: 6px; display: flex; flex-direction: column; padding: 0.5rem 0.6rem; }
 .recent button:hover:not(:disabled) { background: var(--desk); }
 .recent small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-title { display: flex; align-items: center; gap: 0.75rem; }

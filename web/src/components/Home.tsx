@@ -19,7 +19,10 @@ export default function Home({ state, onChange }: { state: DesktopState; onChang
   const { phase } = state;
   return (
     <main className="home">
-      <h1>ScholarFlow</h1>
+      <h1 className="home-title">
+        <img src="/favicon.svg" width="44" height="44" alt="" />
+        ScholarFlow
+      </h1>
       <p className="home-sub">Đọc sách kỹ thuật tiếng Anh, dịch sang tiếng Việt ngay trên máy, không cần mạng.</p>
 
       {phase === "setup" && (

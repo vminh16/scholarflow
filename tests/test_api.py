@@ -154,7 +154,7 @@ def test_glossary_edit_is_validated_saved_and_requeues_affected_blocks(client):
         "/api/glossary", json=[{"source": "directed graph", "target": "đồ thị có hướng"}]
     )
     assert r.json() == {"requeued": 1}
-    assert json.loads(client.user_glossary.read_text())[0]["target"] == "đồ thị có hướng"
+    assert json.loads(client.user_glossary.read_text("utf-8"))[0]["target"] == "đồ thị có hướng"
     assert client.get("/api/glossary").json()["user"][0]["source"] == "directed graph"
     for _ in range(200):
         [t] = wait_translated(client, 1)

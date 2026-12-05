@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="56" fill="#1c2230"/>
+  <path d="M40 76 Q84 60 124 78 V196 Q84 180 40 194 Z" fill="#fafaf7"/>
+  <path d="M132 78 Q172 60 216 76 V194 Q172 180 132 196 Z" fill="#ffe27a"/>
+  <g stroke="#9aa3b2" stroke-width="7" stroke-linecap="round">
+    <path d="M58 100 L106 106"/><path d="M58 122 L106 128"/><path d="M58 144 L106 150"/><path d="M58 166 L92 170"/>
+  </g>
+  <text x="174" y="158" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="58" fill="#1c2230">Vi</text>
+</svg>
