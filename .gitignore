@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+
+# Frontend
+web/node_modules/
+*.tsbuildinfo
+# built reader UI (produced by `make build`)
+src/scholarflow/static/
+
+# Secrets & local data
+.env
+.env.*
+!.env.example
+
+# local tool-eval outputs (copyrighted sample pages, API key)
+experiments/tool-eval/work/
+
+# benchmark: source clone, full pool, working files (batches, chatbot answers, review page)
+benchmark/.cache/
+benchmark/data/public/pool.jsonl
+benchmark/data/private/
+benchmark/out/
+
+# superpowers / SDD
+.superpowers/
+
+experiments/multilang/docs/
+experiments/multilang/out.jsonl
+distill/sources/
+distill/data/human-pool.jsonl
+distill/data/select.log
+distill/data/qc/luna/log_*.txt
+distill/data/qc/refill/log_*.txt
+distill/teacher-export.log
+
+# research, training data and benchmarks stay local (branch private-history, never pushed)
+distill/
+benchmark/
+experiments/*
+!experiments/figures/
+experiments/figures/*
+!experiments/figures/corpus_metrics.py
+docs/research/
+docs/superpowers/
+HANDOFF.md
+reading-samples-*/
