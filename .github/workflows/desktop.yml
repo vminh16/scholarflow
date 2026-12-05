@@ -28,6 +28,8 @@ jobs:
             libayatana-appindicator3-dev libxdo-dev patchelf
 
       - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,8 +38,8 @@ jobs:
         with:
           workspaces: desktop/src-tauri
 
-      - name: Python environment (benchmark extras only for tests; PyInstaller excludes them)
-        run: uv sync --group packaging
+      - name: Python environment (no benchmark extras)
+        run: uv sync --no-group bench --group packaging
 
       - name: Tests
         run: uv run pytest -q

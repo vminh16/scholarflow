@@ -3,6 +3,8 @@ import json
 import pymupdf
 import pytest
 
+pytest.importorskip("sacrebleu", reason="benchmark extras: uv sync --group bench")
+
 from scholarflow.adapters import llama_server
 from scholarflow.adapters.llm_fake import FakeTranslator
 from scholarflow.bench import cpu_eval, d2l, drafts, review_page

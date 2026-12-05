@@ -6,7 +6,6 @@ Each book goes through PdfParser().parse, the same parser load_book uses.
 
 import json
 import re
-import resource
 import subprocess
 import sys
 import time
@@ -54,6 +53,14 @@ def overlapping_display_crops(blocks) -> int:
     return count
 
 
+def peak_rss_mib() -> float | None:
+    try:
+        import resource  # Unix only
+    except ImportError:
+        return None
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+
+
 def metrics(path: str) -> dict:
     t = time.perf_counter()
     blocks = PdfParser().parse(path).blocks
@@ -67,7 +74,10 @@ def metrics(path: str) -> dict:
     # after a display equation ("where x is ...") the sentence legitimately continues
     mid = sum(prev[b.index] != "display_math" for b in lower)
     # tick labels, legends, panel titles: few words, mostly digits/symbols, no sentence end
-    label = sum(len(w) <= 4 and not b.text.rstrip().endswith((".", "?", "!", ":")) for b, w in zip(text, words, strict=True))
+    label = sum(
+        len(w) <= 4 and not b.text.rstrip().endswith((".", "?", "!", ":"))
+        for b, w in zip(text, words, strict=True)
+    )
     code = [b for b in blocks if b.kind.value == "code"]
     latex_code = sum("\\" in b.text or "{}^" in b.text for b in code)
     crops = [b for b in blocks if b.kind.value in ("figure", "display_math")]
@@ -75,7 +85,7 @@ def metrics(path: str) -> dict:
     inline = [s for b in blocks for s in b.spans.values() if s.kind.value == "m"]
     broken = sum(unbalanced(s.value) for s in inline)
     return {
-        "peak_rss_mib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
+        "peak_rss_mib": peak_rss_mib(),
         "inline_math_runs": len(inline),
         "inline_unbalanced": broken,
         "inline_unbalanced_pct": round(100 * broken / max(len(inline), 1), 2),
@@ -100,7 +110,9 @@ if __name__ == "__main__":
     out, paths = sys.argv[1], sys.argv[2:]
     result = {}
     for p in paths:
-        result[p.rsplit("/", 1)[-1]] = m = json.loads(subprocess.check_output([sys.executable, __file__, "--one", p]))
+        result[p.rsplit("/", 1)[-1]] = m = json.loads(
+            subprocess.check_output([sys.executable, __file__, "--one", p])
+        )
         print(f"{p.rsplit('/', 1)[-1][:40]:40} {m}", flush=True)
     with open(out, "w") as f:
         json.dump(result, f, indent=1)
