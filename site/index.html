@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ScholarFlow: đọc sách kỹ thuật tiếng Anh bằng tiếng Việt</title>
+  <meta name="description" content="ScholarFlow dịch sách kỹ thuật tiếng Anh sang tiếng Việt ngay trên máy bạn, trong lúc bạn đọc. Offline, giữ nguyên công thức." />
+  <meta property="og:title" content="ScholarFlow" />
+  <meta property="og:description" content="Đọc sách kỹ thuật tiếng Anh bằng tiếng Việt, dịch ngay trên máy bạn." />
+  <meta property="og:image" content="https://vminh16.github.io/scholarflow/assets/screenshot.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#top"><img src="assets/logo.svg" width="32" height="32" alt="" />ScholarFlow</a>
+    <nav>
+      <a class="navlink" href="#features" data-i18n="nav.features">Tính năng</a>
+      <a class="navlink" href="#get" data-i18n="nav.get">Tải về</a>
+      <a class="navlink" href="https://github.com/vminh16/scholarflow">GitHub</a>
+      <button class="lang" type="button" id="lang" aria-label="Switch language">EN</button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- hero: headline left, a live translation demo right -->
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow rv" data-i18n="hero.eyebrow">Mã nguồn mở · Offline · Miễn phí</p>
+        <h1 class="rv" data-i18n-html="hero.title">Đọc sách kỹ thuật tiếng Anh <mark class="marker">bằng tiếng Việt</mark>.</h1>
+        <p class="lead rv" data-i18n="hero.lead">Mở một file PDF, bản dịch hiện ngay bên cạnh bản gốc. Trang bạn đang xem được dịch trước, công thức và hình giữ nguyên, mọi thứ chạy trên máy bạn.</p>
+        <div class="cta rv">
+          <a class="btn btn-ink" id="hero-download" href="#get">
+            <span data-i18n="hero.download">Tải về</span> <span class="os" id="hero-os"></span>
+          </a>
+          <a class="btn btn-line" href="https://github.com/vminh16/scholarflow" data-i18n="hero.source">Xem mã nguồn</a>
+        </div>
+        <p class="meta rv"><span id="downloads">—</span> <span data-i18n="hero.downloads">lượt tải</span> · <span id="stars">—</span> ★ GitHub</p>
+      </div>
+
+      <figure class="demo rv" aria-label="Ví dụ dịch">
+        <div class="demo-pane demo-src">
+          <span class="tag">EN</span>
+          <p>The agent selects the action with the highest estimated value, <span class="math">Q(s, a)</span>, and updates its estimate after each reward.</p>
+        </div>
+        <svg class="flow" viewBox="0 0 40 120" aria-hidden="true"><path d="M20 0 V120" /></svg>
+        <div class="demo-pane demo-dst">
+          <span class="tag tag-vi">VI</span>
+          <p><span id="typed"></span><span class="caret"></span></p>
+        </div>
+        <figcaption><span class="dot"></span><span data-i18n="demo.caption">Dịch trên máy: khoảng 0,4 giây mỗi đoạn với GPU</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- product shot -->
+    <section class="shot rv">
+      <div class="window">
+        <div class="window-bar"><i></i><i></i><i></i></div>
+        <img src="assets/screenshot.png" alt="ScholarFlow: PDF gốc bên trái, bản dịch tiếng Việt bên phải" loading="lazy" />
+      </div>
+    </section>
+
+    <!-- features -->
+    <section class="features" id="features">
+      <h2 class="rv" data-i18n="features.title">Được làm cho việc đọc sách kỹ thuật</h2>
+      <div class="grid">
+        <article class="card rv"><span class="ico">⇆</span><h3 data-i18n="f1.t">Đọc song song</h3><p data-i18n="f1.d">PDF gốc bên trái, bản tiếng Việt bên phải, hai bên cuộn theo nhau.</p></article>
+        <article class="card rv"><span class="ico">⚡</span><h3 data-i18n="f2.t">Dịch đúng chỗ bạn đọc</h3><p data-i18n="f2.d">Đoạn trên màn hình được dịch trước, các trang tiếp theo được dịch sẵn.</p></article>
+        <article class="card rv"><span class="ico">∑</span><h3 data-i18n="f3.t">Giữ nguyên công thức</h3><p data-i18n="f3.d">Công thức, hình, bảng và khung thuật toán hiển thị như bản gốc.</p></article>
+        <article class="card rv"><span class="ico">Aa</span><h3 data-i18n="f4.t">Thuật ngữ nhất quán</h3><p data-i18n="f4.d">Bộ thuật ngữ Toán/ML có sẵn, sửa được; chỉ đoạn liên quan được dịch lại.</p></article>
+        <article class="card rv"><span class="ico">⌂</span><h3 data-i18n="f5.t">Offline và riêng tư</h3><p data-i18n="f5.d">Tải mô hình một lần, sau đó không dữ liệu nào rời khỏi máy bạn.</p></article>
+        <article class="card rv"><span class="ico">1GB</span><h3 data-i18n="f6.t">Chạy được trên máy yếu</h3><p data-i18n="f6.d">Chỉ cần CPU và khoảng 1 GB RAM. Có card rời thì nhanh hơn khoảng 6 lần.</p></article>
+      </div>
+    </section>
+
+    <!-- get it: desktop · web · extension · source -->
+    <section class="get" id="get">
+      <h2 class="rv" data-i18n="get.title">Bắt đầu dùng ScholarFlow</h2>
+      <div class="get-grid">
+        <article class="get-card get-main rv">
+          <div class="get-head"><h3 data-i18n="desk.t">Ứng dụng desktop</h3><span class="pill pill-on" data-i18n="desk.pill">Đã có</span></div>
+          <p data-i18n="desk.d">Cho Ubuntu và Windows. Bấm để tải bộ cài; lần mở đầu app tự tải mô hình dịch (535 MB).</p>
+          <div class="dl">
+            <a class="btn btn-ink dl-btn" data-asset="windows" href="https://github.com/vminh16/scholarflow/releases">
+              <span>Windows</span><small class="size" data-size="windows">x64 · .exe</small>
+            </a>
+            <a class="btn btn-ink dl-btn" data-asset="linux" href="https://github.com/vminh16/scholarflow/releases">
+              <span>Ubuntu / Debian</span><small class="size" data-size="linux">x86_64 · .deb</small>
+            </a>
+          </div>
+          <p class="hint" data-i18n="desk.cmd">Hoặc cài bằng một lệnh:</p>
+          <div class="cmd"><code id="cmd-linux">curl -fsSL https://raw.githubusercontent.com/vminh16/scholarflow/main/scripts/install.sh | sh</code><button type="button" class="copy" data-copy="cmd-linux">Copy</button></div>
+          <div class="cmd"><code id="cmd-win">irm https://raw.githubusercontent.com/vminh16/scholarflow/main/scripts/install.ps1 | iex</code><button type="button" class="copy" data-copy="cmd-win">Copy</button></div>
+        </article>
+
+        <article class="get-card rv">
+          <div class="get-head"><h3 data-i18n="web.t">Bản web</h3><span class="pill" data-i18n="soon">Sắp có</span></div>
+          <p data-i18n="web.d">Dùng thử ngay trên trình duyệt, không cần cài đặt.</p>
+          <span class="btn btn-line btn-off" aria-disabled="true" data-i18n="soon.btn">Đang chuẩn bị</span>
+        </article>
+
+        <article class="get-card rv">
+          <div class="get-head"><h3 data-i18n="ext.t">Tiện ích trình duyệt</h3><span class="pill" data-i18n="soon">Sắp có</span></div>
+          <p data-i18n="ext.d">Dịch bài báo PDF ngay trong trình duyệt bạn đang dùng.</p>
+          <span class="btn btn-line btn-off" aria-disabled="true" data-i18n="soon.btn">Đang chuẩn bị</span>
+        </article>
+
+        <article class="get-card rv">
+          <div class="get-head"><h3 data-i18n="src.t">Mã nguồn</h3><span class="pill pill-on">AGPL-3.0</span></div>
+          <p data-i18n="src.d">Mã nguồn mở trên GitHub. Mô hình dịch công khai trên Hugging Face.</p>
+          <div class="links">
+            <a class="ulink" href="https://github.com/vminh16/scholarflow">github.com/vminh16/scholarflow</a>
+            <a class="ulink" href="https://huggingface.co/mixp123/scholarflow-qwen3.5-0.8b-sft-v2-gguf">🤗 ScholarFlow 0.8B</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 ScholarFlow · <span data-i18n="foot.built">Xây dựng trên</span> llama.cpp, PyMuPDF, PDF.js, KaTeX, Tauri</span>
+    <a class="ulink" href="https://github.com/vminh16/scholarflow/issues" data-i18n="foot.issues">Báo lỗi và góp ý</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
